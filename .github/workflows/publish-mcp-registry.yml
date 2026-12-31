@@ -46,7 +46,7 @@ concurrency:
 jobs:
   publish:
     name: Publish ${{ matrix.server }} to MCP Registry
-    if: ${{ inputs.server == 'all' || inputs.server == matrix.server }}
+    # server selection is handled by the matrix below
     runs-on: ubuntu-latest
     permissions:
       id-token: write # Required for OIDC authentication
@@ -56,10 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server:
-          - israel-data-mcp
-          - israel-vehicle-mcp
-          - israel-company-mcp
+        server: "${{ fromJSON(inputs.server == 'all' && '[\"israel-data-mcp\", \"israel-vehicle-mcp\", \"israel-company-mcp\"]' || format('[\"{0}\"]', inputs.server)) }}"
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
