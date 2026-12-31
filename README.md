@@ -1,36 +1,40 @@
 # Israel Data APIs
 
-APIs for Israeli data — CPI (hatzmada) indexation, business days and holidays, vehicle checks, and company KYB — available on RapidAPI.
+APIs for the Israeli market, built on official open data — the data layer generic APIs don't cover.
 
-## APIs
+| API | What it does | RapidAPI |
+|---|---|---|
+| **Israel CPI Hatzmada, Business Days & Holidays** | CBS CPI + indexation (hatzmada) matching the CBS calculator, Israeli business days/holidays incl. minor fasts, VAT by date, Hebrew date, Shabbat times, ID/phone/IBAN validation | [Listing](https://rapidapi.com/israel-data-apis-ildata/api/israel-cpi-hatzmada-business-days-holidays) |
+| **Israel Vehicle Check** | Licence-plate lookup: registry status, test validity, mileage, open recalls, red flags, WLTP specs, batch up to 10 plates, annual licence-fee estimate (agarat rishuy) | [Listing](https://rapidapi.com/israel-data-apis-ildata/api/israel-vehicle-check) |
+| **Israel Company KYB** | Companies, partnerships and nonprofits (amutot) by number or name; violating-company and proper-management flags | [Listing](https://rapidapi.com/israel-data-apis-ildata/api/israel-company-kyb1) |
 
-| API | Description | RapidAPI |
-| --- | --- | --- |
-| Israel CPI, Hatzmada, Business Days & Holidays | Consumer Price Index (CPI) and hatzmada (indexation) calculations, Israeli business days, and holidays. | [View on RapidAPI](https://rapidapi.com/israel-data-apis-ildata/api/israel-cpi-hatzmada-business-days-holidays) |
-| Israel Vehicle Check | Look up Israeli vehicle information. | [View on RapidAPI](https://rapidapi.com/israel-data-apis-ildata/api/israel-vehicle-check) |
-| Israel Company KYB | Israeli company know-your-business (KYB) information. | [View on RapidAPI](https://rapidapi.com/israel-data-apis-ildata/api/israel-company-kyb1) |
+Free tier on every API (1,000 calls/month). Free Hebrew tools: https://israel-data-tools.pages.dev
+Postman: https://www.postman.com/israel-data-apis/israel-data-apis/overview
 
-## Free tools
-
-Try the free tools at [israel-data-tools.pages.dev](https://israel-data-tools.pages.dev).
-
-## Postman
-
-Explore the APIs in Postman: [Israel Data APIs on Postman](https://www.postman.com/israel-data-apis/israel-data-apis/overview)
+Sources are stated openly in each listing (CBS, ECB, Ministry of Transport and Corporations Authority via data.gov.il, with attribution). Not an official State service.
 
 ## Quickstart
-
-Subscribe to an API on RapidAPI to get your API key, then call it with your key in the `X-RapidAPI-Key` header:
-
+Subscribe free on RapidAPI, then:
 ```bash
-curl --request GET \
-  --url https://israel-cpi-hatzmada-business-days-holidays.p.rapidapi.com/ \
-  --header 'X-RapidAPI-Host: israel-cpi-hatzmada-business-days-holidays.p.rapidapi.com' \
-  --header 'X-RapidAPI-Key: YOUR_RAPIDAPI_KEY'
+curl -H "X-RapidAPI-Key: $RAPIDAPI_KEY" \
+  "https://israel-cpi-hatzmada-business-days-holidays.p.rapidapi.com/v1/israel/day"
 ```
+See `examples/` for curl / JavaScript / Python, `sdk/` for zero-dependency
+JavaScript + Python clients covering all 30 endpoints, and `mcp/` for MCP
+servers (thin clients using your own key, quota-safe via the RapidAPI proxy).
 
-Replace `YOUR_RAPIDAPI_KEY` with your own RapidAPI key. See each API's RapidAPI page for its available endpoints and parameters.
+## MCP servers
 
-## License
+Typed, read-only tools per API — `mcp/israel-data-mcp/` (15 tools),
+`mcp/israel-vehicle-mcp/` (6 tools, incl. batch), `mcp/israel-company-mcp/`
+(9 tools). Each needs your own RapidAPI key in `RAPIDAPI_KEY` and fails
+closed without it. The root `Dockerfile` runs the flagship data MCP server
+(for Glama/container use); run the others from their folders.
 
-MIT — see [LICENSE](LICENSE).
+## Docs
+
+- English guides: [Israel business days API](https://israel-data-tools.pages.dev/israel-business-days-api) ·
+  [Israel company verification (KYB) API](https://israel-data-tools.pages.dev/israel-company-verification-api)
+- OpenAPI specs: [data](https://israel-data-tools.pages.dev/openapi/israel-data-api.json) ·
+  [vehicle](https://israel-data-tools.pages.dev/openapi/israel-vehicle-check.json) ·
+  [company](https://israel-data-tools.pages.dev/openapi/israel-company-kyb.json)
