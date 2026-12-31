@@ -1,0 +1,173 @@
+name: Publish to MCP Registry
+
+# Publishes the three server.json files under mcp-pypi-packages/ to the
+# official MCP Registry (registry.modelcontextprotocol.io) using GitHub
+# Actions OIDC — no stored token/secret.
+#
+# Namespace: io.github.israel-data-apis/*
+#   - This workflow MUST live in a repository owned by the GitHub org
+#     "israel-data-apis" (intended: israel-data-apis/israel-data-apis).
+#     The OIDC token's repository_owner claim is what grants the org
+#     namespace; running it from a personal repo will be rejected.
+#   - Interactive `mcp-publisher login github` cannot publish to an org
+#     namespace (GitHub App tokens cannot read org memberships), which is
+#     why OIDC from Actions is the correct path here.
+#
+# Prerequisite: each PyPI package + exact version named in server.json must
+# already be live on PyPI, with the ownership marker
+#   <!-- mcp-name: io.github.israel-data-apis/<pkg> -->
+# in its README (it becomes the PyPI long description the registry checks).
+# The preflight step waits for that and fails with a clear message.
+#
+# Manual trigger only. Registry versions are immutable: re-running with an
+# already-published version fails for that server (bump `version` in
+# server.json + pyproject.toml and publish the new PyPI release first).
+
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: Which server(s) to publish
+        type: choice
+        default: all
+        options:
+          - all
+          - israel-data-mcp
+          - israel-vehicle-mcp
+          - israel-company-mcp
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.server }} to MCP Registry
+    if: ${{ inputs.server == 'all' || inputs.server == matrix.server }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Required for OIDC authentication
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.28
+    strategy:
+      fail-fast: false
+      matrix:
+        server:
+          - israel-data-mcp
+          - israel-vehicle-mcp
+          - israel-company-mcp
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Preflight — server.json namespace + PyPI package live
+        env:
+          SERVER: ${{ matrix.server }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.error, urllib.request
+
+          server = os.environ["SERVER"]
+          path = f"mcp-pypi-packages/{server}/server.json"
+          with open(path, encoding="utf-8") as f:
+              doc = json.load(f)
+
+          name = doc["name"]
+          expected = f"io.github.israel-data-apis/{server}"
+          if name != expected:
+              sys.exit(f"::error::{path}: name is {name!r}, expected {expected!r}")
+          if len(doc.get("description", "")) > 100:
+              sys.exit(f"::error::{path}: description exceeds 100 characters")
+
+          pkgs = [p for p in doc.get("packages", []) if p.get("registryType") == "pypi"]
+          if len(pkgs) != 1:
+              sys.exit(f"::error::{path}: expected exactly one pypi package entry")
+          pkg = pkgs[0]
+          ident, version = pkg["identifier"], pkg["version"]
+          marker = f"mcp-name: {name}"
+          url = f"https://pypi.org/pypi/{ident}/{version}/json"
+          print(f"Waiting for {ident}=={version} on PyPI with marker {marker!r}")
+
+          deadline = time.time() + 300
+          while True:
+              try:
+                  with urllib.request.urlopen(url, timeout=15) as resp:
+                      info = json.load(resp)["info"]
+                  if marker in (info.get("description") or ""):
+                      print(f"OK: {ident}=={version} live on PyPI, ownership marker present")
+                      break
+                  print("Package live but mcp-name marker missing from description; retrying…")
+              except urllib.error.HTTPError as e:
+                  if e.code != 404:
+                      raise
+                  print("Not on PyPI yet (404); retrying…")
+              if time.time() > deadline:
+                  sys.exit(
+                      f"::error::{ident}=={version} is not live on PyPI with the "
+                      f"mcp-name marker. Publish the PyPI package first, then re-run."
+                  )
+              time.sleep(15)
+          PY
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate "mcp-pypi-packages/${{ matrix.server }}/server.json"
+
+      - name: Authenticate to MCP Registry (GitHub OIDC)
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server to MCP Registry
+        run: ./mcp-publisher publish "mcp-pypi-packages/${{ matrix.server }}/server.json"
+
+      - name: Verify listing is live
+        env:
+          SERVER: ${{ matrix.server }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.parse, urllib.request
+
+          name = f"io.github.israel-data-apis/{os.environ['SERVER']}"
+          q = urllib.parse.urlencode({"search": name, "version": "latest"})
+          url = f"https://registry.modelcontextprotocol.io/v0.1/servers?{q}"
+          for attempt in range(6):
+              try:
+                  with urllib.request.urlopen(url, timeout=15) as resp:
+                      data = json.load(resp)
+                  found = [
+                      s for s in data.get("servers", [])
+                      if (s.get("server") or s).get("name") == name
+                  ]
+                  if found:
+                      version = (found[0].get("server") or found[0]).get("version")
+                      print(f"OK: {name} version {version} is live in the MCP Registry")
+                      sys.exit(0)
+              except Exception as e:  # noqa: BLE001 - report and retry
+                  print(f"check failed ({e}); retrying…")
+              time.sleep(10)
+          sys.exit(f"::error::{name} not found in registry search after publish")
+          PY
