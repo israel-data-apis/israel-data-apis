@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.israel-data-apis/israel-company-mcp",
+  "title": "israel-company-mcp",
+  "description": "Israeli company, partnership and nonprofit verification, incl. violating-company flag.",
+  "version": "0.2.0",
+  "websiteUrl": "https://israel-data-tools.pages.dev",
+  "repository": {
+    "url": "https://github.com/israel-data-apis/israel-data-apis",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "israel-company-mcp",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "RAPIDAPI_KEY",
+          "description": "Your own RapidAPI key (free tier available at the listing)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
