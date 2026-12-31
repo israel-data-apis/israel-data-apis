@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.israel-data-apis/israel-data-mcp",
+  "title": "israel-data-mcp",
+  "description": "Israel CPI indexation (hatzmada), business days, holidays, Hebrew date, Shabbat times, VAT.",
+  "version": "0.2.3",
+  "websiteUrl": "https://israel-data-tools.pages.dev",
+  "repository": {
+    "url": "https://github.com/israel-data-apis/israel-data-apis",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "israel-data-mcp",
+      "version": "0.2.3",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "RAPIDAPI_KEY",
+          "description": "Your own RapidAPI key (free tier available at the listing)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
