@@ -1,0 +1,42 @@
+name: Publish israel-vehicle-mcp to PyPI
+
+# Publishes israel-vehicle-mcp (mcp-pypi-packages/israel-vehicle-mcp/) to PyPI via Trusted
+# Publishing (OIDC) — no API token / secret needed.
+# PyPI requires a separate workflow per project (pending publisher):
+#   PyPI project name : israel-vehicle-mcp
+#   Owner             : israel-data-apis
+#   Repository name   : israel-data-apis
+#   Workflow name     : publish-vehicle-pypi.yml
+#   Environment name  : pypi-vehicle
+# Manual trigger only. Re-running is safe (skip-existing).
+# Bump `version` in pyproject.toml (and server.json) for a new release.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish israel-vehicle-mcp to PyPI
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi-vehicle
+      url: https://pypi.org/p/israel-vehicle-mcp
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build --outdir "mcp-pypi-packages/israel-vehicle-mcp/dist" "mcp-pypi-packages/israel-vehicle-mcp"
+      - name: Publish to PyPI (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: mcp-pypi-packages/israel-vehicle-mcp/dist
+          skip-existing: true
