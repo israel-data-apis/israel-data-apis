@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "israel-vehicle-mcp"
+version = "0.4.0"
+description = "Israeli vehicle check by licence plate: recalls, mileage, WLTP specs, licence-fee estimate and batch. Requires your own RapidAPI key (free tier available)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["israel", "vehicle", "licence-plate", "recall", "mileage", "mcp"]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Homepage = "https://israel-data-tools.pages.dev"
+Repository = "https://github.com/israel-data-apis/israel-data-apis"
+
+[project.scripts]
+israel-vehicle-mcp = "israel_vehicle_mcp:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
