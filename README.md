@@ -8,7 +8,7 @@ APIs for the Israeli market, built on official open data — the data layer gene
 | **Israel Vehicle Check** | Licence-plate lookup: registry status, test validity, mileage, open recalls, red flags, WLTP specs, batch up to 10 plates, annual licence-fee estimate (agarat rishuy) | [Listing](https://rapidapi.com/israel-data-apis-ildata/api/israel-vehicle-check) |
 | **Israel Company KYB** | Companies, partnerships and nonprofits (amutot) by number or name; violating-company and proper-management flags | [Listing](https://rapidapi.com/israel-data-apis-ildata/api/israel-company-kyb1) |
 
-Free tier on every API (1,000 calls/month). Free Hebrew tools: https://israel-data-tools.pages.dev
+Free tier on every API (100 calls/month). Free Hebrew tools: https://israel-data-tools.pages.dev
 Postman: https://www.postman.com/israel-data-apis/israel-data-apis/overview
 
 Sources are stated openly in each listing (CBS, ECB, Ministry of Transport and Corporations Authority via data.gov.il, with attribution). Not an official State service.
